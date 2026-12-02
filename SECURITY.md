@@ -16,8 +16,3 @@ Please open a GitHub issue for:
 
 Do **not** file issues that ask how to bypass the recon-beta edition gate, attack
 out-of-scope hosts, or revive Stage‑2 capabilities on this public tree.
-
-## Secrets
-
-Never commit `logs/`, session files, cookies, or engagement reports. Those paths
-are gitignored for a reason.
