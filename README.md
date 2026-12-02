@@ -22,6 +22,7 @@
   <a href="#what-you-get">What you get</a> ·
   <a href="#blazar-full">Blazar Full</a> ·
   <a href="#safety">Safety</a> ·
+  <a href="TESTERS.md">Beta testers</a> ·
   <a href="PRODUCT_REMIT.md">Product remit</a> ·
   <a href="BETA.md">Beta notes</a>
 </p>
@@ -185,14 +186,19 @@ ops/                    install helpers, dash launchers
 reports/                assessment output (gitignored content)
 PRODUCT_REMIT.md        can / cannot (source of truth)
 BETA.md                 beta & export notes
+TESTERS.md              call for beta testers (+ Full interest list)
+SECURITY.md             reporting & authorized-use policy
 ```
 
 ---
 
 ## Feedback & early access
 
+We want people to **try the recon beta** and report what breaks. Details and
+what to file: **[`TESTERS.md`](TESTERS.md)**.
+
 - **Bugs / recon UX:** open a GitHub issue on this repo  
-- **Blazar Full / pilots / commercial interest:** reach out via [Geexy0](https://github.com/Geexy0)
+- **Blazar Full pilots / commercial interest:** issue titled `Full interest`, or contact via [Geexy0](https://github.com/Geexy0) — waitlist only, not a public Full download  
 
 Star the repo if the recon demo helps — it signals demand for the full agent.
 

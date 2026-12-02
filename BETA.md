@@ -11,6 +11,9 @@ recon → evidence → `reports/` + live dashboard. It is meant to show the rail
 and operator UX, and to generate interest in **Blazar Full** (gated exploitation,
 Access oracle, standing / lateral under CONFIRM) for authorized professional use.
 
+**Want testers?** See [`TESTERS.md`](TESTERS.md) — open recon-beta feedback now;
+Full is invite / waitlist only.
+
 ## Removed capabilities (must not act)
 
 1. Stage 2 gated exploitation  
