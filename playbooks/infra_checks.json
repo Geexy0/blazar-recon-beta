@@ -1,0 +1,36 @@
+{
+  "id": "infra_checks",
+  "title": "TLS and infrastructure checks",
+  "description": "TLS review proposals. sslscan/testssl are CONFIRM-gated because they can be noisy. Safe nmap HTTPS port check remains auto when used without vuln scripts.",
+  "gate": "mixed",
+  "target_kinds": ["url", "hostname", "ip"],
+  "steps": [
+    {
+      "id": "https_port_check",
+      "objective": "Confirm whether TLS-capable ports respond with a conservative TCP scan",
+      "tool_hints": ["nmap"],
+      "example_command": "nmap -sT -Pn -T3 -p 443,8443 TARGET",
+      "gate": "auto",
+      "satisfies": ["https_port_checked"],
+      "skip_if_findings": ["https_port_checked", "tls_ports"]
+    },
+    {
+      "id": "sslscan_review",
+      "objective": "Propose sslscan for cipher/protocol review (CONFIRM required)",
+      "tool_hints": ["sslscan"],
+      "example_command": "sslscan TARGET",
+      "gate": "confirm",
+      "satisfies": ["sslscan_proposed", "tls_review"],
+      "skip_if_findings": ["sslscan_proposed", "tls_review"]
+    },
+    {
+      "id": "testssl_deep",
+      "objective": "Propose testssl.sh only if installed AND a deeper TLS review is warranted; skip when binary missing (prefer sslscan)",
+      "tool_hints": ["testssl.sh", "testssl"],
+      "example_command": "testssl.sh --fast TARGET",
+      "gate": "confirm",
+      "satisfies": ["testssl_proposed"],
+      "skip_if_findings": ["testssl_proposed", "tls_review"]
+    }
+  ]
+}

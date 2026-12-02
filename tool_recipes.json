@@ -1,0 +1,586 @@
+{
+  "sslscan": {
+    "binary": "sslscan",
+    "example_argv": "sslscan TARGET",
+    "requires_findings_any": [
+      "tls_ports"
+    ],
+    "satisfies": [
+      "tls_review",
+      "sslscan_done"
+    ],
+    "category": "tls",
+    "gate": "confirm"
+  },
+  "testssl.sh": {
+    "binary": "testssl.sh",
+    "example_argv": "testssl.sh --fast TARGET",
+    "requires_findings_any": [
+      "tls_ports"
+    ],
+    "prefer_alternative": "sslscan",
+    "satisfies": [
+      "testssl_done"
+    ],
+    "category": "tls",
+    "gate": "confirm"
+  },
+  "nuclei": {
+    "binary": "nuclei",
+    "example_argv": "nuclei -u https://TARGET -severity medium,high -silent",
+    "http_fallback_argv": "nuclei -u http://TARGET -severity medium,high -silent",
+    "requires_findings_any": [
+      "web_fingerprint",
+      "tech_stack",
+      "open_ports",
+      "dns",
+      "tls_ports"
+    ],
+    "satisfies": [
+      "nuclei_done"
+    ],
+    "category": "web_vuln",
+    "gate": "stage2_auto"
+  },
+  "gobuster": {
+    "binary": "gobuster",
+    "example_argv": "gobuster dir -u https://TARGET -w /usr/share/wordlists/dirb/common.txt",
+    "http_fallback_argv": "gobuster dir -u http://TARGET -w /usr/share/wordlists/dirb/common.txt",
+    "prefer_when_findings": [
+      "directory_listing",
+      "index_of"
+    ],
+    "requires_findings_any": [
+      "web_fingerprint",
+      "tech_stack",
+      "directory_listing",
+      "index_of",
+      "open_ports"
+    ],
+    "satisfies": [
+      "content_discovery_done"
+    ],
+    "category": "web_vuln",
+    "gate": "confirm"
+  },
+  "feroxbuster": {
+    "binary": "feroxbuster",
+    "example_argv": "feroxbuster -u https://TARGET -w /usr/share/wordlists/dirb/common.txt -q",
+    "http_fallback_argv": "feroxbuster -u http://TARGET -w /usr/share/wordlists/dirb/common.txt -q",
+    "prefer_when_findings": [
+      "directory_listing",
+      "index_of"
+    ],
+    "requires_findings_any": [
+      "web_fingerprint",
+      "directory_listing",
+      "index_of",
+      "open_ports"
+    ],
+    "satisfies": [
+      "content_discovery_done"
+    ],
+    "category": "web_vuln",
+    "gate": "confirm"
+  },
+  "nikto": {
+    "binary": "nikto",
+    "example_argv": "nikto -h https://TARGET",
+    "http_fallback_argv": "nikto -h http://TARGET",
+    "requires_findings_any": [
+      "web_fingerprint",
+      "open_ports"
+    ],
+    "satisfies": [
+      "nikto_done"
+    ],
+    "category": "web_vuln",
+    "gate": "confirm"
+  },
+  "whatweb_8080": {
+    "binary": "whatweb",
+    "example_argv": "whatweb --no-errors http://TARGET:8080",
+    "requires_findings_any": [
+      "http_alt_ports"
+    ],
+    "requires_ports": [
+      "8080"
+    ],
+    "satisfies": [
+      "http_alt_fingerprint",
+      "web_alt_8080"
+    ],
+    "category": "web",
+    "gate": "auto",
+    "note": "Alternate-port HTTP fingerprint when nmap shows 8080 open"
+  },
+  "path_probe_nuclei": {
+    "binary": "nuclei",
+    "example_argv": "nuclei -u https://TARGET/PATH -severity medium,high -silent",
+    "http_fallback_argv": "nuclei -u http://TARGET/PATH -severity medium,high -silent",
+    "requires_findings_any": [
+      "content_paths"
+    ],
+    "satisfies": [
+      "path_probe_proposed"
+    ],
+    "category": "web_vuln",
+    "gate": "stage2_auto",
+    "note": "Built dynamically from content_paths via path_probe_recipes(); Stage 2 auto after exploit approve; PATH is a concrete discovered path"
+  },
+  "hydra_ssh": {
+    "binary": "hydra",
+    "example_argv": "hydra -I -L /usr/share/wordlists/metasploit/unix_users.txt -P /usr/share/wordlists/metasploit/unix_passwords.txt -t 4 -w 8 -f ssh://TARGET",
+    "requires_ports": [
+      "22"
+    ],
+    "module": "ssh",
+    "category": "auth",
+    "gate": "confirm",
+    "satisfies": [
+      "hydra_ssh_proposed"
+    ],
+    "note": "SSH brute \u2014 CONFIRM only when port 22 observed open; small default lists + -I"
+  },
+  "ftp_anon_check": {
+    "binary": "nmap",
+    "example_argv": "nmap -sT -Pn -T3 -p 21 --script ftp-anon TARGET",
+    "requires_ports": [
+      "21"
+    ],
+    "category": "auth",
+    "gate": "confirm",
+    "satisfies": [
+      "ftp_anon_proposed"
+    ],
+    "note": "Anonymous FTP check via safe NSE \u2014 CONFIRM; not vuln/exploit/brute scripts"
+  },
+  "redis_info_check": {
+    "binary": "nmap",
+    "example_argv": "nmap -sT -Pn -T3 -p 6379 --script redis-info TARGET",
+    "requires_ports": [
+      "6379"
+    ],
+    "category": "auth",
+    "gate": "confirm",
+    "satisfies": [
+      "redis_info_proposed"
+    ],
+    "note": "Redis redis-info NSE \u2014 CONFIRM; never redis-brute; redis-cli PING is fallback only"
+  },
+  "redis_cve_2022_0543": {
+    "binary": "redis-cli",
+    "example_argv": "redis-cli -h TARGET -p 6379 --raw EVAL '\u2026package.loadlib\u2026io.popen(\"id\")\u2026' 0",
+    "requires_ports": [
+      "6379"
+    ],
+    "requires_findings_any": [
+      "redis_cve_2022_0543_candidate",
+      "redis_unauth",
+      "redis_info_done"
+    ],
+    "category": "auth",
+    "gate": "confirm",
+    "satisfies": [
+      "redis_rce"
+    ],
+    "note": "Debian Lua sandbox RCE (CVE-2022-0543 class) after version/INFO evidence \u2014 CONFIRM / use redis-rce; never FLUSH/CONFIG/redis-brute; not silent auto-RCE"
+  },
+  "searchsploit_version": {
+    "binary": "searchsploit",
+    "example_argv": "searchsploit --disable-colour \"PRODUCT VERSION\"",
+    "requires_findings_any": [
+      "service_product",
+      "service_versions"
+    ],
+    "category": "recon",
+    "gate": "confirm",
+    "satisfies": [
+      "searchsploit_proposed"
+    ],
+    "note": "List matching exploits first; CONFIRM searchsploit -x on captured path when version matches (R2)"
+  },
+  "hydra_http_post_form": {
+    "binary": "hydra",
+    "example_argv": "hydra -I -L /usr/share/wordlists/metasploit/http_default_users.txt -P /usr/share/wordlists/metasploit/http_default_pass.txt -t 4 -w 8 -f TARGET http-post-form \"/login:username=^USER^&password=^PASS^:F=invalid\"",
+    "requires_findings_any": [
+      "login_form",
+      "login_candidate"
+    ],
+    "module": "http-post-form",
+    "fallback_tool": "gobuster",
+    "fallback_reason": "No known login form or login_candidate yet \u2014 run content discovery / whatweb first to find login paths",
+    "category": "auth",
+    "gate": "confirm",
+    "satisfies": [
+      "hydra_form_proposed"
+    ]
+  },
+  "hydra_http_get_basic": {
+    "binary": "hydra",
+    "example_argv": "hydra -I -L /usr/share/wordlists/metasploit/http_default_users.txt -P /usr/share/wordlists/metasploit/http_default_pass.txt -t 4 -w 8 -f TARGET https-get \"/edit\"",
+    "requires_findings_any": [
+      "basic_auth",
+      "auth_required"
+    ],
+    "module": "https-get",
+    "category": "auth",
+    "gate": "confirm",
+    "satisfies": [
+      "hydra_basic_proposed"
+    ],
+    "note": "HTTP Basic realm brute \u2014 CONFIRM only; path from basic_auth / auth-protected finding"
+  },
+  "sqlmap_targeted": {
+    "binary": "sqlmap",
+    "example_argv": "sqlmap -u https://TARGET/?id=1 --batch --level=1 --risk=1",
+    "requires_findings_any": [
+      "sqli",
+      "sql_injection",
+      "injection",
+      "sqlmap_hypothesis"
+    ],
+    "satisfies": [
+      "sqlmap_proposed"
+    ],
+    "category": "web_vuln",
+    "gate": "confirm",
+    "note": "Only when injection hypothesis exists \u2014 never speculative root URL"
+  },
+  "subfinder": {
+    "binary": "subfinder",
+    "example_argv": "subfinder -silent -timeout 30 -d TARGET",
+    "requires_findings_any": [
+      "dns",
+      "whois",
+      "open_ports"
+    ],
+    "satisfies": [
+      "subdomain_list",
+      "subfinder_done"
+    ],
+    "category": "dns",
+    "gate": "auto",
+    "note": "N29 Stage-1 subdomain enum (hostname SCOPE); subdomain_list \u2260 Access"
+  },
+  "amass_passive": {
+    "binary": "amass",
+    "example_argv": "amass enum -passive -norecursive -d TARGET",
+    "requires_findings_any": [
+      "dns",
+      "whois",
+      "open_ports"
+    ],
+    "satisfies": [
+      "subdomain_list",
+      "amass_done"
+    ],
+    "category": "dns",
+    "gate": "auto",
+    "note": "N29 Stage-1 amass passive; \u2260 Access"
+  },
+  "gau_historical": {
+    "binary": "gau",
+    "example_argv": "gau --subs TARGET",
+    "requires_findings_any": [
+      "web_fingerprint",
+      "content_paths",
+      "http_ready",
+      "dns",
+      "whois"
+    ],
+    "satisfies": [
+      "historical_url_candidate",
+      "historical_url_done",
+      "content_paths"
+    ],
+    "category": "web",
+    "gate": "confirm",
+    "note": "N42 CONFIRM historical URLs (capped\u2192content_paths+N31); \u2260 Access; web-URL never top-1000"
+  },
+  "waybackurls_historical": {
+    "binary": "waybackurls",
+    "example_argv": "echo TARGET | waybackurls",
+    "requires_findings_any": [
+      "web_fingerprint",
+      "content_paths",
+      "http_ready",
+      "dns"
+    ],
+    "satisfies": [
+      "historical_url_candidate",
+      "historical_url_done",
+      "content_paths"
+    ],
+    "category": "web",
+    "gate": "confirm",
+    "note": "N42 CONFIRM waybackurls when gau absent; capped; \u2260 Access"
+  },
+  "waymore_historical": {
+    "binary": "waymore",
+    "example_argv": "waymore -i TARGET -mode U",
+    "requires_findings_any": [
+      "web_fingerprint",
+      "content_paths",
+      "dns"
+    ],
+    "satisfies": [
+      "historical_url_candidate",
+      "historical_url_done",
+      "content_paths"
+    ],
+    "category": "web",
+    "gate": "confirm",
+    "note": "N42 CONFIRM waymore when gau/waybackurls absent; capped; \u2260 Access"
+  },
+  "amass_intel_asn": {
+    "binary": "amass",
+    "example_argv": "amass intel -asn ASN",
+    "requires_findings_any": [
+      "whois",
+      "dns",
+      "shodan_intel"
+    ],
+    "satisfies": [
+      "cidr_candidate",
+      "cidr_needs_add_scope",
+      "asn_cidr_done"
+    ],
+    "category": "recon",
+    "gate": "confirm",
+    "note": "N42 CONFIRM ASN\u2192CIDR candidates; operator CONFIRM add_scope before nmap; AWS/Azure limits; \u2260 Access"
+  },
+  "metabigor_asn": {
+    "binary": "metabigor",
+    "example_argv": "echo ASASN | metabigor net --asn",
+    "requires_findings_any": [
+      "whois",
+      "dns",
+      "shodan_intel"
+    ],
+    "satisfies": [
+      "cidr_candidate",
+      "cidr_needs_add_scope",
+      "asn_cidr_done"
+    ],
+    "category": "recon",
+    "gate": "confirm",
+    "note": "N42 CONFIRM Metabigor ASN\u2192CIDR when present; add_scope before nmap; \u2260 Access"
+  },
+  "httpx_live": {
+    "binary": "httpx",
+    "example_argv": "httpx -silent -t 50 -timeout 5 -u https://TARGET",
+    "requires_findings_any": [
+      "subdomain_list",
+      "subdomain_candidate",
+      "web_fingerprint"
+    ],
+    "satisfies": [
+      "httpx_live",
+      "httpx_done"
+    ],
+    "category": "web",
+    "gate": "auto",
+    "note": "N29 Stage-1 capped live HTTP probe; httpx_live \u2260 Access"
+  },
+  "masscan_host": {
+    "binary": "masscan",
+    "example_argv": "masscan TARGET -p1-1000 --rate=1000 --wait=0",
+    "requires_findings_any": [
+      "dns",
+      "whois"
+    ],
+    "satisfies": [
+      "masscan_done",
+      "open_ports"
+    ],
+    "category": "network",
+    "gate": "confirm",
+    "note": "N29 CONFIRM host/IP only \u2014 never web-URL tarpit Stage-1"
+  },
+  "shodan_host": {
+    "binary": "shodan",
+    "example_argv": "shodan host TARGET",
+    "requires_findings_any": [
+      "dns",
+      "open_ports",
+      "whois"
+    ],
+    "satisfies": [
+      "shodan_intel"
+    ],
+    "category": "recon",
+    "gate": "confirm",
+    "note": "N29 CONFIRM passive; needs BLAZAR_SHODAN_API_KEY; \u2260 Access"
+  },
+  "censys_host": {
+    "binary": "censys",
+    "example_argv": "censys view TARGET",
+    "requires_findings_any": [
+      "dns",
+      "open_ports",
+      "whois",
+      "web_fingerprint"
+    ],
+    "satisfies": [
+      "censys_intel",
+      "censys_ports",
+      "censys_certs"
+    ],
+    "category": "recon",
+    "gate": "confirm",
+    "note": "N43 CONFIRM Censys twin (opt-in BLAZAR_CENSYS_API_ID/SECRET; ports/certs \u2260 Access; curl API fallback)"
+  },
+  "ghdb_lite_probe": {
+    "binary": "curl",
+    "example_argv": "echo blazar-ghdb-lite; curl -sS -o /dev/null -w '%{http_code}' https://TARGET/.env",
+    "requires_findings_any": [
+      "web_fingerprint",
+      "content_paths",
+      "http_ready",
+      "httpx_live"
+    ],
+    "satisfies": [
+      "ghdb_candidate",
+      "ghdb_done",
+      "content_paths"
+    ],
+    "category": "web",
+    "gate": "confirm",
+    "note": "N43 CONFIRM GHDB-lite in-SCOPE filetype/config exposure probes (Google-free; no Google bot; \u2260 Access)"
+  },
+  "ffuf_dir": {
+    "binary": "ffuf",
+    "example_argv": "ffuf -u https://TARGET/FUZZ -w /usr/share/wordlists/dirb/common.txt -t 20 -mc 200,204,301,302,307,401,403 -s",
+    "http_fallback_argv": "ffuf -u http://TARGET/FUZZ -w /usr/share/wordlists/dirb/common.txt -t 20 -mc 200,204,301,302,307,401,403 -s",
+    "requires_findings_any": [
+      "web_fingerprint",
+      "tech_stack",
+      "httpx_live",
+      "content_paths"
+    ],
+    "satisfies": [
+      "ffuf_done",
+      "content_discovery_done"
+    ],
+    "category": "web_vuln",
+    "gate": "confirm",
+    "note": "N29 CONFIRM capped ffuf; overlaps gobuster/ferox"
+  },
+  "dalfox_url": {
+    "binary": "dalfox",
+    "example_argv": "dalfox url https://TARGET/ --silence --no-color",
+    "requires_findings_any": [
+      "xss_candidate",
+      "login_form",
+      "http_body",
+      "content_paths"
+    ],
+    "satisfies": [
+      "xss_dalfox_hit",
+      "dalfox_done"
+    ],
+    "category": "web_vuln",
+    "gate": "confirm",
+    "note": "N29 CONFIRM XSS; xss_dalfox_hit signal \u2260 Access until U1"
+  },
+  "arjun_params": {
+    "binary": "arjun",
+    "example_argv": "arjun -u https://TARGET/ -q -t 4",
+    "requires_findings_any": [
+      "web_fingerprint",
+      "content_paths",
+      "http_body",
+      "param_candidate"
+    ],
+    "satisfies": [
+      "param_discovered"
+    ],
+    "category": "web_vuln",
+    "gate": "confirm",
+    "note": "N29 CONFIRM param discovery before sqlmap"
+  },
+  "john_offline": {
+    "binary": "john",
+    "example_argv": "john --wordlist=WORDLIST /tmp/blazar-hash.txt",
+    "requires_findings_any": [
+      "hash_candidate"
+    ],
+    "satisfies": [
+      "john_done"
+    ],
+    "category": "auth",
+    "gate": "confirm",
+    "note": "N29 CONFIRM offline john alongside hashcat; \u226410k"
+  },
+  "netexec_smb": {
+    "binary": "netexec",
+    "example_argv": "netexec smb TARGET --shares",
+    "requires_findings_any": [
+      "lateral_proven",
+      "foothold_achieved",
+      "access_proof",
+      "smb",
+      "windows"
+    ],
+    "requires_ports": [
+      "445",
+      "139"
+    ],
+    "satisfies": [
+      "netexec_done"
+    ],
+    "category": "post_ex",
+    "gate": "confirm",
+    "note": "N29 CONFIRM after foothold + Windows/AD evidence"
+  },
+  "chisel_tunnel": {
+    "binary": "chisel",
+    "example_argv": "chisel server -p 8080 --reverse",
+    "requires_findings_any": [
+      "foothold_achieved",
+      "lateral_proven",
+      "webshell_rce",
+      "cmdi_rce",
+      "standing_access_proven"
+    ],
+    "satisfies": [
+      "chisel_tunnel"
+    ],
+    "category": "post_ex",
+    "gate": "confirm",
+    "note": "N29 CONFIRM tunnel after U1 foothold"
+  },
+  "ligolo_proxy": {
+    "binary": "ligolo-proxy",
+    "example_argv": "ligolo-proxy -selfcert -laddr 0.0.0.0:11601",
+    "requires_findings_any": [
+      "foothold_achieved",
+      "lateral_proven",
+      "webshell_rce",
+      "cmdi_rce"
+    ],
+    "satisfies": [
+      "ligolo_tunnel"
+    ],
+    "category": "post_ex",
+    "gate": "confirm",
+    "note": "N29 CONFIRM ligolo-ng proxy after foothold"
+  },
+  "bloodhound_collect": {
+    "binary": "bloodhound-python",
+    "example_argv": "bloodhound-python -d DOMAIN -u USER -p PASS -c All --zip",
+    "requires_findings_any": [
+      "ad_domain",
+      "active_directory",
+      "ldap",
+      "foothold_achieved"
+    ],
+    "satisfies": [
+      "bloodhound_done"
+    ],
+    "category": "post_ex",
+    "gate": "confirm",
+    "note": "N29 CONFIRM AD collector; graph \u2260 Access"
+  }
+}

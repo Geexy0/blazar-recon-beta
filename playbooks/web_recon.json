@@ -1,0 +1,168 @@
+{
+  "id": "web_recon",
+  "title": "Complementary web reconnaissance",
+  "description": "Ordered read-only web recon using allowlisted tools only. Multi-RR dig + curl headers (METATRON-inspired). Skip steps already covered by session findings.",
+  "gate": "auto",
+  "target_kinds": ["url", "hostname"],
+  "steps": [
+    {
+      "id": "dns_lookup",
+      "objective": "Resolve DNS A/AAAA/MX/NS/TXT for the approved hostname",
+      "tool_hints": ["dig", "host"],
+      "example_command": "dig +noall +answer +timeout=5 TARGET A TARGET AAAA TARGET MX TARGET NS TARGET TXT",
+      "satisfies": ["dns", "dns_a", "dns_records"],
+      "skip_if_findings": ["dns", "dns_a", "dns_records"]
+    },
+    {
+      "id": "whois",
+      "objective": "Collect registration and whois metadata",
+      "tool_hints": ["whois"],
+      "example_command": "whois TARGET",
+      "satisfies": ["whois"],
+      "skip_if_findings": ["whois"]
+    },
+    {
+      "id": "safe_port_scan",
+      "objective": "Conservative TCP check of common web ports",
+      "tool_hints": ["nmap"],
+      "example_command": "nmap -sT -Pn -T3 -p 21,22,80,443,3306,3389,6379,8080,8443 TARGET",
+      "satisfies": ["ports", "open_ports"],
+      "skip_if_findings": ["ports", "open_ports"]
+    },
+    {
+      "id": "http_headers",
+      "objective": "Fetch HTTP(S) response headers (security headers / redirects) without downloading bodies",
+      "tool_hints": ["curl", "blazar-headers"],
+      "example_command": "blazar-headers ORIGIN",
+      "satisfies": ["http_headers", "security_headers"],
+      "skip_if_findings": ["http_headers", "security_headers"]
+    },
+    {
+      "id": "surface_dig",
+      "objective": "N9 capped in-origin GET dig: robots/sitemap + body crawl + JS/.js.map (cap) + OpenAPI/GraphQL schema paths → http_body/content_paths for param harvest (no POST/exfil)",
+      "tool_hints": ["blazar-surface"],
+      "example_command": "blazar-surface ORIGIN",
+      "satisfies": ["surface_dig_done", "http_body"],
+      "skip_if_findings": ["surface_dig_done"],
+      "require_findings": ["http_headers"]
+    },
+    {
+      "id": "web_fingerprint",
+      "objective": "Fingerprint HTTP services without aggressive scanning",
+      "tool_hints": ["whatweb"],
+      "example_command": "whatweb --no-errors -a 1 http://TARGET",
+      "satisfies": ["web_fingerprint", "tech_stack", "web_stack"],
+      "skip_if_findings": ["web_fingerprint", "tech_stack", "web_stack"]
+    },
+    {
+      "id": "web_fingerprint_https",
+      "objective": "Fingerprint HTTPS when port 443/8443 is open",
+      "tool_hints": ["whatweb"],
+      "example_command": "whatweb --no-errors -a 1 https://TARGET",
+      "satisfies": ["https_fingerprint"],
+      "skip_if_findings": ["https_fingerprint"],
+      "require_findings": ["tls_ports"]
+    },
+    {
+      "id": "light_service_versions",
+      "objective": "Light -sV probe on common web/SSH/FTP/DB ports already found open (detects ssl/http on :8080)",
+      "tool_hints": ["nmap"],
+      "example_command": "nmap -sT -Pn -T3 -sV --version-light -p 21,22,80,443,3306,3389,6379,8080,8443 TARGET",
+      "satisfies": ["service_versions", "services"],
+      "skip_if_findings": ["service_versions", "services"],
+      "require_findings": ["open_ports"]
+    },
+    {
+      "id": "web_fingerprint_8080",
+      "objective": "Probe plain HTTP on :8080 when open and not already known TLS-only",
+      "tool_hints": ["whatweb"],
+      "example_command": "whatweb --no-errors -a 1 http://TARGET:8080",
+      "satisfies": ["web_alt_8080_http_tried"],
+      "skip_if_findings": ["web_alt_8080_http_tried", "web_alt_8080_https", "http_alt_needs_https"],
+      "require_findings": ["http_alt_ports"]
+    },
+    {
+      "id": "web_fingerprint_8080_https",
+      "objective": "Fingerprint HTTPS on :8080 when nmap/whatweb shows TLS (do not treat 400 plain-HTTP as finished)",
+      "tool_hints": ["whatweb"],
+      "example_command": "whatweb --no-errors -a 1 https://TARGET:8080",
+      "satisfies": ["http_alt_fingerprint", "web_alt_8080_https", "https_alt_fingerprint"],
+      "skip_if_findings": ["web_alt_8080_https"],
+      "require_findings": ["http_alt_needs_https"]
+    },
+    {
+      "id": "web_fingerprint_8443",
+      "objective": "Fingerprint HTTPS on alternate port 8443 when open",
+      "tool_hints": ["whatweb"],
+      "example_command": "whatweb --no-errors -a 1 https://TARGET:8443",
+      "satisfies": ["https_alt_8443", "http_alt_fingerprint"],
+      "skip_if_findings": ["https_alt_8443"],
+      "require_findings": ["tls_alt_ports"]
+    },
+    {
+      "id": "subdomain_enum",
+      "objective": "N29 Stage-1 capped subdomain enum for hostname SCOPE (subdomain_list ≠ Access)",
+      "tool_hints": ["subfinder", "amass"],
+      "example_command": "subfinder -silent -timeout 30 -d TARGET",
+      "satisfies": ["subdomain_list", "subfinder_done"],
+      "skip_if_findings": ["subdomain_list", "subfinder_done", "amass_done"]
+    },
+    {
+      "id": "historical_url_harvest",
+      "objective": "N42 CONFIRM capped historical URL harvest (gau/waybackurls/waymore) → content_paths + N31 matrix seed (≠ Access; tarpit-safe)",
+      "tool_hints": ["gau", "waybackurls", "waymore"],
+      "example_command": "gau --subs TARGET",
+      "gate": "confirm",
+      "satisfies": ["historical_url_candidate", "historical_url_done", "content_paths"],
+      "skip_if_findings": ["historical_url_done", "historical_url_candidate"],
+      "require_findings": ["web_fingerprint"]
+    },
+    {
+      "id": "asn_cidr_intel",
+      "objective": "N42 CONFIRM ASN→CIDR via amass intel / metabigor; operator CONFIRM add_scope before nmap (no silent cloud spray; AWS/Azure limits)",
+      "tool_hints": ["amass", "metabigor"],
+      "example_command": "amass intel -asn ASN",
+      "gate": "confirm",
+      "satisfies": ["cidr_candidate", "cidr_needs_add_scope", "asn_cidr_done"],
+      "skip_if_findings": ["cidr_candidate", "asn_cidr_done"],
+      "require_findings": ["whois"]
+    },
+    {
+      "id": "censys_host_intel",
+      "objective": "N43 CONFIRM opt-in Censys twin (Shodan-shaped); ports/certs → censys_intel ≠ Access (needs BLAZAR_CENSYS_API_ID/SECRET)",
+      "tool_hints": ["censys", "curl"],
+      "example_command": "censys view TARGET",
+      "gate": "confirm",
+      "satisfies": ["censys_intel", "censys_ports", "censys_certs"],
+      "skip_if_findings": ["censys_intel"],
+      "require_findings": ["web_fingerprint"]
+    },
+    {
+      "id": "ghdb_lite_exposure",
+      "objective": "N43 CONFIRM in-SCOPE GHDB-lite filetype/config exposure path probes (Google-free local patterns; optional operator paste; no Google bot; ≠ Access)",
+      "tool_hints": ["curl", "ghdb-lite"],
+      "example_command": "echo blazar-ghdb-lite; curl -sS -o /dev/null -w '%{http_code}' https://TARGET/.env",
+      "gate": "confirm",
+      "satisfies": ["ghdb_candidate", "ghdb_done", "content_paths"],
+      "skip_if_findings": ["ghdb_done", "ghdb_candidate"],
+      "require_findings": ["web_fingerprint"]
+    },
+    {
+      "id": "httpx_live_probe",
+      "objective": "N29 Stage-1 capped httpx live probe after subdomain/URL list (httpx_live ≠ Access)",
+      "tool_hints": ["httpx"],
+      "example_command": "httpx -silent -t 50 -timeout 5 -u https://TARGET",
+      "satisfies": ["httpx_live", "httpx_done"],
+      "skip_if_findings": ["httpx_live", "httpx_done"],
+      "require_findings": ["subdomain_list", "subdomain_candidate", "web_fingerprint"]
+    },
+    {
+      "id": "shallow_content_discovery",
+      "objective": "Shallow allowlisted dir enum for campaign web (tarpit-safe) so generics get paths before Stage-2 nuclei pad",
+      "tool_hints": ["gobuster"],
+      "example_command": "gobuster dir -u ORIGIN -w /usr/share/wordlists/dirb/common.txt -t 20 -q -n --exclude-length 0 -b 404,403",
+      "satisfies": ["content_discovery_done", "content_paths", "shallow_content_discovery"],
+      "skip_if_findings": ["content_discovery_done", "content_paths", "shallow_content_discovery"]
+    }
+  ]
+}

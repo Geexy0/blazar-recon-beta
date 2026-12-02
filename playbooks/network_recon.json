@@ -1,0 +1,91 @@
+{
+  "id": "network_recon",
+  "title": "Host and service network reconnaissance",
+  "description": "Ordered host/port/service discovery with safe nmap profiles. Multi-RR dig (METATRON-inspired). Bare recon and **web-URL campaigns** use common+focus ports; host/IP campaigns may use --top-ports 1000 (override BLAZAR_NMAP_PORTS). No -A, no vuln scripts, no UDP flood.",
+  "gate": "auto",
+  "target_kinds": ["ip", "hostname"],
+  "steps": [
+    {
+      "id": "dns_or_host",
+      "objective": "Resolve DNS A/AAAA/MX/NS/TXT for the approved host name when applicable",
+      "tool_hints": ["dig", "host"],
+      "example_command": "dig +noall +answer +timeout=5 TARGET A TARGET AAAA TARGET MX TARGET NS TARGET TXT",
+      "satisfies": ["dns", "dns_a", "dns_records"],
+      "skip_if_findings": ["dns", "dns_a", "dns_records"]
+    },
+    {
+      "id": "whois_lookup",
+      "objective": "Collect whois metadata when the target is a public hostname or allocated IP",
+      "tool_hints": ["whois"],
+      "example_command": "whois TARGET",
+      "satisfies": ["whois"],
+      "skip_if_findings": ["whois"]
+    },
+    {
+      "id": "subdomain_enum",
+      "objective": "N29 Stage-1 capped subdomain enum for hostname SCOPE (≠ Access)",
+      "tool_hints": ["subfinder", "amass"],
+      "example_command": "subfinder -silent -timeout 30 -d TARGET",
+      "satisfies": ["subdomain_list", "subfinder_done"],
+      "skip_if_findings": ["subdomain_list", "subfinder_done"]
+    },
+    {
+      "id": "masscan_host",
+      "objective": "N29 CONFIRM masscan on host/IP campaigns only — never web-URL tarpit Stage-1",
+      "tool_hints": ["masscan"],
+      "example_command": "masscan TARGET -p1-1000 --rate=1000 --wait=0",
+      "gate": "confirm",
+      "satisfies": ["masscan_done", "open_ports"],
+      "skip_if_findings": ["masscan_done", "open_ports", "ports"]
+    },
+    {
+      "id": "shodan_host",
+      "objective": "N29 CONFIRM passive Shodan host intel when BLAZAR_SHODAN_API_KEY set (≠ Access)",
+      "tool_hints": ["shodan"],
+      "example_command": "shodan host TARGET",
+      "gate": "confirm",
+      "satisfies": ["shodan_intel"],
+      "skip_if_findings": ["shodan_intel"]
+    },
+    {
+      "id": "safe_tcp_ports",
+      "objective": "TCP connect scan — common ports (recon) or campaign --top-ports 1000 / BLAZAR_NMAP_PORTS",
+      "tool_hints": ["nmap"],
+      "example_command": "nmap -sT -Pn -T3 -p 21,22,80,443,3306,3389,6379,8080,8443 TARGET",
+      "satisfies": ["ports", "open_ports"],
+      "skip_if_findings": ["ports", "open_ports"]
+    },
+    {
+      "id": "lan_arp_discovery",
+      "objective": "R4 LAN discovery when SCOPE includes a private IP or RFC1918 CIDR (never without LAN SCOPE)",
+      "tool_hints": ["arp-scan"],
+      "example_command": "arp-scan --localnet --quiet --ignoredups",
+      "satisfies": ["lan_hosts"],
+      "skip_if_findings": ["lan_hosts"]
+    },
+    {
+      "id": "http_headers",
+      "objective": "Fetch HTTP(S) response headers when a web origin is in scope",
+      "tool_hints": ["curl", "blazar-headers"],
+      "example_command": "blazar-headers ORIGIN",
+      "satisfies": ["http_headers", "security_headers"],
+      "skip_if_findings": ["http_headers", "security_headers"]
+    },
+    {
+      "id": "service_versions",
+      "objective": "Light service/version probe on discovered open ports only (still no -A / vuln scripts)",
+      "tool_hints": ["nmap"],
+      "example_command": "nmap -sT -Pn -T3 -sV --version-light -p 21,22,80,443,3306,3389,6379,8080,8443 TARGET",
+      "satisfies": ["service_versions", "services"],
+      "skip_if_findings": ["service_versions", "services"]
+    },
+    {
+      "id": "local_socket_crosscheck",
+      "objective": "When target is localhost, cross-check listeners with ss",
+      "tool_hints": ["ss"],
+      "example_command": "ss -lnt",
+      "satisfies": ["local_listeners"],
+      "skip_if_findings": ["local_listeners"]
+    }
+  ]
+}

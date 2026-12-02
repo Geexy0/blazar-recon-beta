@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""PATH-friendly ``blazar-attack`` CLI — thin wrapper → ``exploit_engine.run_attack``.
+
+Install onto PATH (no one-off ``~/.local/bin`` hand-roll)::
+
+    ./ops/install-blazar-cli.sh install
+
+Or run from the repo::
+
+    ./scripts/blazar-attack xss https://lab.example/
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _ensure_repo_python() -> None:
+    """Re-exec under repo ``.venv`` when present (matches thin ``blazar`` shim)."""
+    venv_py = ROOT / ".venv" / "bin" / "python"
+    if not venv_py.is_file():
+        return
+    try:
+        current = Path(sys.executable).resolve()
+    except OSError:
+        current = Path(sys.executable)
+    if current == venv_py.resolve():
+        return
+    os.execv(str(venv_py), [str(venv_py), str(Path(__file__).resolve()), *sys.argv[1:]])
+
+
+def main(argv: list[str] | None = None) -> int:
+    _ensure_repo_python()
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from blazar_core.product_edition import is_recon_beta, recon_beta_block_reason
+    from exploit_engine import run_attack
+
+    if is_recon_beta():
+        print(recon_beta_block_reason("blazar-attack"), file=sys.stderr)
+        return 2
+
+    args = list(argv if argv is not None else sys.argv[1:])
+    if len(args) < 2 or args[0] in {"-h", "--help"}:
+        print(
+            "Usage: blazar-attack "
+            "login|sqli|cmdi|lfi|upload|xss|csrf|ssrf|standing|xxe|idor|jwt|"
+            "ssti|mass_assign|bypass403|authz_matrix|bizlogic|oauth|data_exposure|"
+            "waf_evasion|race|cloud_bucket|deserialization|smuggling|cache|"
+            "graphql_exfil|graphql_batch|websocket|prototype_pollution|"
+            "second_order_sqli|cors|misconfig|http_param_override|hpo|"
+            "session_fixation|fixation|trace_echo|trace|csrf_jsonp|jsonp_csrf|auto "
+            "https://host/",
+            file=sys.stderr,
+        )
+        return 2
+    module = args[0]
+    target = " ".join(args[1:])
+    code, stdout, stderr = run_attack(module, target)
+    if stdout:
+        sys.stdout.write(stdout if stdout.endswith("\n") else stdout + "\n")
+    if stderr:
+        sys.stderr.write(stderr if stderr.endswith("\n") else stderr + "\n")
+    return int(code)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
