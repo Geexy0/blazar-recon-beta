@@ -85,17 +85,13 @@ Nuclei, hydra, sqlmap, ZAP, WPScan, ffuf/dalfox/arjun, hashcat/john, and similar
 
 ---
 
-## 5. Public-prep scrub notes
+## 5. Public vs private
 
-Before any **public** publish (requires operator approval):
-
-1. Tree content on this branch is scrubbed for personal/Cursor-only/attack-acting paths.
-2. **`.git` history on `main` still contains** lab hostnames (e.g. historical
-   `sand-serv.ddns.net` commits), personal paths, and full offensive code.
-   A public release must use a **history-free export** (orphan branch or new
-   empty repo), never a force-push of private `main` history.
-3. Runtime dirs `logs/`, `training_runs/`, `memory.jsonl`, session JSON, and
-   `reports/*.md` with secrets must stay gitignored and absent from the export.
+- **Public demo:** `Geexy0/blazar-recon-beta` (this edition).
+- **Private full product:** `Geexy0/Blazar` — keep private; do not publish its
+  `.git` history (lab hosts / full offensive code may still live there).
+- Runtime dirs `logs/`, `training_runs/`, `memory.jsonl`, session JSON, and
+  secret-bearing `reports/*` stay gitignored.
 
 ---
 

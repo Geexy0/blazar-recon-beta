@@ -20,7 +20,8 @@
 - Out-of-SCOPE targets  
 - Weaken `ALWAYS_BLOCK`  
 - Claim Access / run exploit paths from this edition  
-- Publish this tree or its git history without operator approval  
+- Publish private `Geexy0/Blazar` history as a public tree  
+
 
 ## Verify
 

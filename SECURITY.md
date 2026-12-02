@@ -1,18 +1,9 @@
 # Security policy
 
-## Authorized use only
+Authorized reconnaissance only — systems you own or have written permission to assess. Unauthorized scanning is unsupported and may be illegal.
 
-Blazar Recon Beta is for **authorized** reconnaissance against systems you own
-or have explicit written permission to assess. Unauthorized scanning is not
-supported and may be illegal.
+**Issues welcome:** recon/SCOPE bugs, dashboard redaction gaps, defaults that weaken `ALWAYS_BLOCK` or SCOPE.
 
-## Reporting issues
+**Not welcome:** gate-bypass / Stage‑2 revival requests, or guidance to attack out-of-scope hosts.
 
-Please open a GitHub issue for:
-
-- Recon false-starts / SCOPE bugs
-- Dashboard privacy / redaction gaps
-- Unsafe defaults that weaken `ALWAYS_BLOCK` or SCOPE
-
-Do **not** file issues that ask how to bypass the recon-beta edition gate, attack
-out-of-scope hosts, or revive Stage‑2 capabilities on this public tree.
+Never commit `logs/`, session files, cookies, or engagement reports (gitignored).
