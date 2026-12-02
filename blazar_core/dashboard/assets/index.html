@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="color-scheme" content="dark"/>
+<title>Blazar · live dashboard</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"/>
+<link rel="stylesheet" href="/assets/app.css"/>
+</head>
+<body>
+<a class="skip" href="#panels">Skip to panels</a>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span class="brand-name">BLAZAR</span>
+    <span class="brand-sub">live dashboard</span>
+  </div>
+
+  <div class="topbar-target">
+    <span class="label">target</span>
+    <span id="primary" class="mono value">—</span>
+  </div>
+
+  <div class="topbar-badges">
+    <span id="stage-badge" class="badge badge-stage" title="campaign stage">stage —</span>
+    <span id="mode-badge" class="badge" title="session mode">mode —</span>
+    <span id="scope-badge" class="badge badge-ok" title="SCOPE state">scope —</span>
+    <span class="badge badge-muted" title="read-only observer">read-only</span>
+  </div>
+
+  <div class="topbar-status">
+    <span id="conn" class="conn conn-wait" role="status" aria-live="polite">
+      <span class="dot" aria-hidden="true"></span><span id="conn-text">connecting</span>
+    </span>
+    <span id="updated" class="mono updated" title="producer frame age">last update —</span>
+  </div>
+</header>
+
+<nav class="chipbar" aria-label="Signal chips">
+  <span class="chipbar-label">signals</span>
+  <div id="chips" class="chips"><span class="empty-inline">no hot signals</span></div>
+</nav>
+
+<main id="panels" class="grid" tabindex="-1">
+
+  <section class="panel panel-agent" data-panel="agent" tabindex="0" aria-labelledby="h-agent">
+    <div class="panel-head">
+      <h2 id="h-agent">Agent · action brain</h2>
+      <span class="panel-hint">session state</span>
+    </div>
+    <div class="kv" id="agent-kv"></div>
+    <div class="budgets" id="budgets"></div>
+    <div class="thought" id="thought" hidden></div>
+  </section>
+
+  <section class="panel panel-alerts" data-panel="alerts" tabindex="0" aria-labelledby="h-alerts">
+    <div class="panel-head">
+      <h2 id="h-alerts">Errors · blocks · filters</h2>
+      <span id="alerts-count" class="panel-tag">0</span>
+    </div>
+    <div id="alerts" class="alerts"><p class="empty">No mishaps or blocks recorded.</p></div>
+  </section>
+
+  <section class="panel" data-panel="workers" tabindex="0" aria-labelledby="h-workers">
+    <div class="panel-head">
+      <h2 id="h-workers">Workers · in-flight</h2>
+      <span id="workers-count" class="panel-hint">0</span>
+    </div>
+    <div id="workers" class="workers"><p class="empty">No Blazar processes observed.</p></div>
+    <div class="output">
+      <div class="output-head">
+        <span class="label">last output</span>
+        <span id="output-cmd" class="mono output-cmd">—</span>
+        <span id="output-exit" class="pill pill-skip" title="exit code is not persisted by the agent yet">exit n/a</span>
+      </div>
+      <pre id="output-tail" class="output-tail">—</pre>
+    </div>
+  </section>
+
+  <section class="panel panel-waves" data-panel="waves" tabindex="0" aria-labelledby="h-waves">
+    <div class="panel-head">
+      <h2 id="h-waves">Waves · progress</h2>
+      <span id="waves-source" class="panel-hint mono">no run recorded</span>
+    </div>
+    <div id="stopbar" class="stopbar"></div>
+    <div class="wave-stats" id="wave-stats"></div>
+    <ul id="wave-rows" class="rows rows-scroll"></ul>
+  </section>
+
+  <section class="panel" data-panel="attribution" tabindex="0" aria-labelledby="h-attribution">
+    <div class="panel-head">
+      <h2 id="h-attribution">Failure attribution</h2>
+      <span id="attribution-gate" class="panel-tag mono">no events</span>
+    </div>
+    <div class="panel-hint attr-note">Why actions did not run — measurement only, never Access</div>
+    <div id="attribution-bars" class="bars"></div>
+    <div id="attribution-sites" class="counts"></div>
+    <div id="attribution-argv" class="counts argv-line"></div>
+    <div id="attribution-reopen" class="counts reopen-line"></div>
+  </section>
+
+  <section class="panel" data-panel="coverage" tabindex="0" aria-labelledby="h-coverage">
+    <div class="panel-head">
+      <h2 id="h-coverage">Coverage matrix</h2>
+      <span id="coverage-pct" class="panel-tag mono">0%</span>
+    </div>
+    <div id="coverage-bars" class="bars"></div>
+    <div id="coverage-counts" class="counts"></div>
+    <ul id="coverage-cells" class="rows rows-scroll mono small"></ul>
+  </section>
+
+  <section class="panel" data-panel="labs" tabindex="0" aria-labelledby="h-labs">
+    <div class="panel-head">
+      <h2 id="h-labs">Lab manifests</h2>
+      <span id="labs-count" class="panel-hint">0</span>
+    </div>
+    <div id="labs" class="labs"></div>
+  </section>
+
+  <section class="panel" data-panel="tests" tabindex="0" aria-labelledby="h-tests">
+    <div class="panel-head">
+      <h2 id="h-tests">Test results</h2>
+      <span class="panel-hint">unittest / eval</span>
+    </div>
+    <div id="tests" class="tests"><p class="empty">No test summary in logs/ yet.</p></div>
+  </section>
+
+  <section class="panel" data-panel="git" tabindex="0" aria-labelledby="h-git">
+    <div class="panel-head">
+      <h2 id="h-git">Repository</h2>
+      <span id="git-branch" class="panel-tag mono">—</span>
+    </div>
+    <div id="git" class="git"></div>
+  </section>
+
+  <section class="panel panel-todos" data-panel="todos" tabindex="0" aria-labelledby="h-todos" hidden>
+    <div class="panel-head">
+      <h2 id="h-todos">To-do</h2>
+      <span id="todos-count" class="panel-hint">0</span>
+    </div>
+    <ul id="todos" class="todos"></ul>
+  </section>
+
+  <section class="panel" data-panel="tools" tabindex="0" aria-labelledby="h-tools">
+    <div class="panel-head">
+      <h2 id="h-tools">Toolkit usage</h2>
+      <span id="tools-count" class="panel-hint mono">0/0</span>
+    </div>
+    <ul id="tools" class="rows rows-scroll mono small"></ul>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <span>Blazar live dashboard · reads <code>logs/live_hud.json</code>, <code>reports/</code>, <code>eval/</code>, git — never runs anything</span>
+  <span class="foot-keys"><kbd>1</kbd>–<kbd>9</kbd> focus panel · <kbd>0</kbd> clear · <kbd>?</kbd> help</span>
+</footer>
+
+<div id="help" class="help" hidden>
+  <div class="help-card">
+    <h3>Keyboard</h3>
+    <ul>
+      <li><kbd>1</kbd>–<kbd>9</kbd> focus a panel</li>
+      <li><kbd>0</kbd> or <kbd>Esc</kbd> clear focus</li>
+      <li><kbd>r</kbd> force a refresh from the server</li>
+      <li><kbd>?</kbd> toggle this help</li>
+    </ul>
+    <p class="help-note">The dashboard is read-only. SCOPE, CONFIRM, ALWAYS_BLOCK and
+      the U1 oracle live in the agent — nothing here can start a scan or a command.</p>
+    <button type="button" id="help-close">close</button>
+  </div>
+</div>
+
+<script src="/assets/app.js" defer></script>
+</body>
+</html>
